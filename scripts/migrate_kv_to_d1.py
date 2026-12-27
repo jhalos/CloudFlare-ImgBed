@@ -10,8 +10,10 @@ def api(path, method="GET", data=None, raw=False):
     req=urllib.request.Request(BASE+path, method=method,
         headers={"Authorization":f"Bearer {TOKEN}","Content-Type":"application/json"},
         data=json.dumps(data).encode() if data is not None else None)
-    with urllib.request.urlopen(req) as r:
-        body=r.read()
+    try:
+        with urllib.request.urlopen(req) as r: body=r.read()
+    except urllib.error.HTTPError as e:
+        print("API error",e.code,e.read().decode()[:500]); raise
     return body if raw else json.loads(body)
 
 # discover namespace + database by name
@@ -39,6 +41,7 @@ if not APPLY:
 
 # init schema (idempotent)
 init=open("database/init.sql").read()
+init=init.split("CREATE TRIGGER")[0]
 for stmt in [s.strip() for s in init.split(";") if s.strip() and not all(l.strip().startswith("--") or not l.strip() for l in s.splitlines())]:
     d1(stmt)
 print("schema ok")
